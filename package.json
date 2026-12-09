@@ -7,7 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "verificar:csp": "node scripts/verificar-csp.mjs"
+    "verificar:csp": "node scripts/verificar-csp.mjs",
+    "probar:rls": "node scripts/probar-rls.mjs"
   },
   "dependencies": {
     "@astrojs/react": "7.1.9",

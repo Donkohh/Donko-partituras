@@ -104,7 +104,38 @@ npm run verificar:csp -- --fix
 - CSP sin `'unsafe-inline'` en `script-src` (hashes exactos post-build).
 - Captcha Turnstile en el login de admin.
 - Validación de magic bytes `%PDF-` y SHA-256 para deduplicación en la subida.
-- `/admin` sin links públicos ni indexable por bots.
+- `/admin` con `noindex,nofollow`. El acceso es visible desde el footer (enlace "Admin"), pero **solo el usuario con rol `admin` puede entrar**: la seguridad la da RLS, no el ocultamiento.
+
+## Pruebas de RLS (sin `service_role`)
+
+El script `scripts/probar-rls.mjs` verifica con la **anon key** que un visitante sin sesión no puede escribir en las tablas ni subir archivos al bucket. Solo usa la anon key y aborta si detecta `service_role`.
+
+```bash
+# 1. Asegúrate de tener .env con PUBLIC_SUPABASE_URL y PUBLIC_SUPABASE_ANON_KEY
+npm run probar:rls
+```
+
+Qué comprueba:
+
+- `INSERT` / `UPDATE` / `DELETE` anónimos en `partituras`, `carpetas` y `partitura_carpeta` → deben devolver **401/403**.
+- `SUBIDA` anónima al bucket `partituras` → debe devolver **401/403**.
+- `LISTADO` público del bucket → **aviso** si la anon key puede ver nombres de archivo.
+
+El script es seguro: los `INSERT` usan campos obligatorios en `null` (si RLS fallara, la BD rechaza la fila por `NOT NULL`) y `UPDATE`/`DELETE` apuntan a un UUID aleatorio inexistente.
+
+### Probar un usuario autenticado NO admin (opcional)
+
+Necesitas el JWT de un usuario creado a mano en Supabase (no hay registro público). Si es admin, las escrituras funcionarán y el script lo marcará como fallo.
+
+```powershell
+$env:RLS_TEST_USER_TOKEN="<access_token>"; npm run probar:rls
+```
+
+```bash
+RLS_TEST_USER_TOKEN="<access_token>" npm run probar:rls
+```
+
+> La comprobación real de RLS debe hacerse contra el proyecto Supabase, no en local: el script hace peticiones HTTP reales (de solo lectura y escrituras que deben fallar).
 
 ## npm audit
 
